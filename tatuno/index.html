@@ -281,16 +281,16 @@
     <!-- スタイル選択用ラジオボタン -->
     <div class="style-controls">
       <div class="style-radio-group">    
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_林班"> 林班</label>
         <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_樹種_1" checked> 樹種_1・林齢</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_森林経営計画"> 森林経営計画</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_アカマツHA材積"> アカマツHA材積</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_一体整備相当区域"> 一体整備相当区域</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_カラマツHA材積"> カラマツHA材積</label>
         <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_施業種"> 施業種・保安林</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="伐跡あり"> 伐跡あり</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_林班"> 林班</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_効率的施業区域"> 効率的施業区域</label>
         <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_施業履歴1_除間伐"> 除間伐履歴</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="人工林あり"> 人工林あり</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_植栽更新森林"> 植栽更新森林</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="伐跡あり"> 伐跡あり</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_鳥獣害防止区域"> 鳥獣被害区域</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_アカマツHA材積"> アカマツHA材積</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_経営計画_一体整備"> 経営計画・一体整備</label>
       </div>
     </div>
 
@@ -328,6 +328,8 @@
 
         map.createPane("pane-road-closed");
         map.getPane("pane-road-closed").style.zIndex = 1000;
+
+        map.getPane("popupPane").style.zIndex = 1100;
   
         const baseMaps = {
           "地理院タイル淡色地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
@@ -405,31 +407,44 @@
           const index = parseInt(d, 10) % 30;
           return colors[index] || "#000000";
         };
+
         const styles = {
           "L_林班": (feature) => ({
             color: colorScale(feature.properties["L_林班"]),
             weight: 1,
             fillOpacity: 0.4,
           }),
+
           "L_森林経営計画": (feature) => {
             const value = feature.properties["L_森林経営計画"];
+            const isTarget = Number(value) === 1;
             return {
-              color: value == 1 ? "blue" : "gray",
+              color: isTarget ? "blue" : "gray",
               weight: 1,
-              fillOpacity: value == 1 ? 0.4 : 0.2,
+              fillOpacity: isTarget ? 0.4 : 0.2,
             };
           },
+
           "L_施業種": (feature) => {
-            const colors = { 1: "red", 2: "orange", 3: "yellow", 4: "green", 5: "blue" };
+            const colors = {
+              1: "red",
+              2: "orange",
+              3: "yellow",
+              4: "green",
+              5: "blue"
+            };
             const baseColor = colors[feature.properties["L_施業種"]] || "gray";
+
             // 「L_保安林1」と「L_保安林2」のいずれも値がない場合は細い線（0.5）、それ以外は太い線（5）
             const weight = (!feature.properties["L_保安林1"] && !feature.properties["L_保安林2"]) ? 0.5 : 5;
+
             return {
               color: baseColor,
               weight: weight,
               fillOpacity: 0.4,
             };
           },
+
           "L_樹種_1": (feature) => {
             const colors = {
               アカマツ: "red",
@@ -445,11 +460,13 @@
               fillOpacity: +feature.properties["L_林齢_1"] < 40 ? 0.2 : (+feature.properties["L_林齢_1"] < 80 ? 0.4 : 0.6),
             };
           },
+
           "枠のみ": (feature) => ({
             color: "black",
             weight: 1, //細い線で、透明度0.0
             fillOpacity: 0.0,
           }),
+
           "L_一体整備相当区域": (feature) => {
             const value = feature.properties["L_一体整備相当区域"];
             return {
@@ -458,6 +475,7 @@
               fillOpacity: value == 1 ? 0.4 : 0.0,
             };
           },
+
           "L_施業履歴1_除間伐": (feature) => {
             const value = feature.properties["L_施業履歴1_除間伐"];
             let fillOpacity = 0.0;
@@ -470,7 +488,8 @@
               weight: 0.1,
               fillOpacity: fillOpacity,
             };
-          },            
+          },
+
           "L_アカマツHA材積": (feature) => {
             const value = feature.properties["L_アカマツHA材積"];
             let fillOpacity = 0.0;
@@ -484,6 +503,7 @@
               fillOpacity: fillOpacity,
             };
           },
+
           "L_カラマツHA材積": (feature) => {
             const value = feature.properties["L_カラマツHA材積"];
             let fillOpacity = 0.0;
@@ -505,6 +525,7 @@
               p["L_林種_2"],
               p["L_林種_3"]
             ].some(value => String(value ?? "").includes("伐跡"));
+
             if (hasBasseki) {
               return {
                 color: "purple",
@@ -558,6 +579,106 @@
               fillOpacity: fillOpacity,
             };
           },
+
+          // 効率的施業区域
+          "L_効率的施業区域": (feature) => {
+            const p = feature.properties || {};
+
+            // FGBでは数値1.0またはNULL
+            const isTarget = Number(p["L_効率的施業区域"]) === 1;
+
+            if (isTarget) {
+              return {
+                color: "green",
+                weight: 0.5,
+                fillColor: "green",
+                fillOpacity: 0.4,
+              };
+            } else {
+              return {
+                color: "gray",
+                weight: 0.2,
+                fill: false,
+              };
+            }
+          },
+
+          // 植栽更新森林
+          "L_植栽更新森林": (feature) => {
+            const p = feature.properties || {};
+            const value = p["L_植栽更新森林"];
+
+            // FGBでは数値1.0またはNULL
+            const hasValue = value !== null &&
+                            value !== undefined &&
+                            !(typeof value === "number" && Number.isNaN(value)) &&
+                            String(value).trim() !== "";
+
+            if (hasValue) {
+              return {
+                color: "brown",
+                weight: 0.5,
+                fillColor: "brown",
+                fillOpacity: 0.4,
+              };
+            } else {
+              return {
+                color: "gray",
+                weight: 0.2,
+                fill: false,
+              };
+            }
+          },
+
+          // 鳥獣害防止区域
+          "L_鳥獣害防止区域": (feature) => {
+            const p = feature.properties || {};
+            const value = p["L_鳥獣害防止区域"];
+
+            // FGBでは「ニホンジカ」などの文字列またはNULL
+            const hasValue = value !== null &&
+                            value !== undefined &&
+                            !(typeof value === "number" && Number.isNaN(value)) &&
+                            String(value).trim() !== "";
+
+            if (hasValue) {
+              return {
+                color: "purple",
+                weight: 0.5,
+                fillColor: "purple",
+                fillOpacity: 0.4,
+              };
+            } else {
+              return {
+                color: "gray",
+                weight: 0.2,
+                fill: false,
+              };
+            }
+          },
+
+          // 経営計画・一体整備
+          "L_経営計画_一体整備": (feature) => {
+            const p = feature.properties || {};
+
+            // 森林経営計画の有無（数値1.0またはNULL）
+            const hasPlan = Number(p["L_森林経営計画"]) === 1;
+
+            // 森林経営計画があれば青色、なければグレー
+            const baseColor = hasPlan ? "blue" : "gray";
+
+            // 一体整備相当区域の該当有無
+            // true、1、1.0のいずれにも対応
+            const isIntegrated = Number(p["L_一体整備相当区域"]) === 1;
+
+            return {
+              color: baseColor,
+              weight: isIntegrated ? 5 : 0.5,
+              fillColor: baseColor,
+              fillOpacity: hasPlan ? 0.4 : 0,
+            };
+          },
+
         };
 
         // ポップアップ用のnullチェック関数。「UNDEFINED」と表示されないようにするため
@@ -745,68 +866,134 @@
               this.layerGroup.clearLayers();
 
               const iter = flatgeobuf.deserialize(this.url, fgBoundingBox());
+
               for await (const feature of iter) {
-
-                // ------------------------------
-                // ① 黒色の下地線（縁取り用）
-                // ------------------------------
-                const outlineStyle = {
-                  color: "#000000",    // 黒
-                  weight: 7,           // 外側（太め）
-                  opacity: 1,
-                  lineCap: "round",
-                  lineJoin: "round"
-                };
-
-                // ------------------------------
-                // ② ライトグレーの上線（本体）
-                // ------------------------------
-                const mainStyle = {
-                  color: "#cccccc",    // ライトグレー
-                  weight: 5,           // 内側（少し細い）
-                  opacity: 1,
-                  lineCap: "round",
-                  lineJoin: "round"
-                };
-
-                // ポップアップ内容（両方で共通）
                 const props = feature.properties || {};
-                // 属性加工
-                const rosenName = props.ROSEN_NAME ?? "－";
-                // TYPE_CLASS：先頭4文字を削除
-                const typeClass = props.TYPE_CLASS
-                  ? props.TYPE_CLASS.substring(4)
+
+                // ------------------------------
+                // ① 種類・区分の判定
+                // ------------------------------
+
+                const rawTypeClass = String(props["種類・区分"] ?? "").trim();
+
+                // FGB内の値をWebマップ表示用の名称に変換
+                const typeClassMap = {
+                  "自動車道第2種1級": "1級",
+                  "自動車道第2種2級": "2級",
+                  "自動車道第2種3級": "3級",
+                  "自動車道第2種2~3級": "2級～3級",
+                  "自動車道第2種2～3級": "2級～3級",
+                  "軽車道": "軽車道",
+                  "不明": "不明",
+                  "": "不明"
+                };
+
+                // 未登録の値も「不明」として扱う
+                const typeClass = typeClassMap[rawTypeClass] || "不明";
+
+
+                // ------------------------------
+                // ② ポップアップ内容
+                // ------------------------------
+
+                const rosenName = props["路線名"] || "－";
+
+                const minWidth = props["最小幅員"] !== null &&
+                                props["最小幅員"] !== undefined
+                  ? `${props["最小幅員"]}m`
                   : "－";
-                // MIN_WIDTH：単位 m を付加
-                const minWidth = props.MIN_WIDTH !== null && props.MIN_WIDTH !== undefined
-                  ? `${props.MIN_WIDTH}m`
-                  : "－";
+
+                const manager = props["管理主体"] || "－";
+
                 const popupHtml = `
                   <div class="road-popup">
                     <div class="road-popup-name">${rosenName}</div>
                     <div>${typeClass}</div>
                     <div>${minWidth}</div>
+                    <div>${manager}</div>
                   </div>
                 `;
 
-                // 黒縁（下）
-                const outlineLayer = L.geoJSON(feature, {
-                  pane: "pane-road",
-                  style: outlineStyle
-                });
 
-                // ライトグレー本体（上）
-                const mainLayer = L.geoJSON(feature, {
-                  pane: "pane-road",
-                  style: mainStyle,
-                  onEachFeature: function (feature, layer) {
-                    layer.bindPopup(popupHtml);
+                // ------------------------------
+                // ③ 1級・2級
+                // 黒色の下地線＋グレーの上線
+                // ------------------------------
+
+                if (typeClass === "1級" || typeClass === "2級") {
+
+                  // 黒色の下地線
+                  const outlineStyle = {
+                    color: "#000000",
+                    weight: 7,
+                    opacity: 1,
+                    lineCap: "round",
+                    lineJoin: "round"
+                  };
+
+                  // 2級のみ黒色の下地線を破線にする
+                  if (typeClass === "2級") {
+                    outlineStyle.dashArray = "8, 6";
                   }
-                });
 
-                // 描画順が重要（必ず黒 → グレー）
-                outlineLayer.addTo(this.layerGroup);
-                mainLayer.addTo(this.layerGroup);
+                  // ライトグレーの上線
+                  const mainStyle = {
+                    color: "#cccccc",
+                    weight: 5,
+                    opacity: 1,
+                    lineCap: "round",
+                    lineJoin: "round"
+                  };
+
+                  // 黒色の下地線
+                  const outlineLayer = L.geoJSON(feature, {
+                    pane: "pane-road",
+                    style: outlineStyle
+                  });
+
+                  // グレーの上線（ポップアップを設定）
+                  const mainLayer = L.geoJSON(feature, {
+                    pane: "pane-road",
+                    style: mainStyle,
+                    onEachFeature: function (feature, layer) {
+                      layer.bindPopup(popupHtml);
+                    }
+                  });
+
+                  // 描画順：黒 → グレー
+                  outlineLayer.addTo(this.layerGroup);
+                  mainLayer.addTo(this.layerGroup);
+
+
+                } else {
+
+                  // ------------------------------
+                  // ④ 3級・2級～3級・軽車道・不明
+                  // ------------------------------
+
+                  const mainStyle = {
+                    color: "#cccccc",
+                    weight: 5,
+                    opacity: 1,
+                    lineCap: "round",
+                    lineJoin: "round"
+                  };
+
+                  // 軽車道・不明はグレーの破線
+                  if (typeClass === "軽車道" || typeClass === "不明") {
+                    mainStyle.dashArray = "8, 6";
+                  }
+
+                  const roadLayer = L.geoJSON(feature, {
+                    pane: "pane-road",
+                    style: mainStyle,
+                    onEachFeature: function (feature, layer) {
+                      layer.bindPopup(popupHtml);
+                    }
+                  });
+
+                  roadLayer.addTo(this.layerGroup);
+                }
               }
             },
           },
