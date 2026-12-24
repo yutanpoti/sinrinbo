@@ -260,7 +260,7 @@
     <!-- レイヤコントロール -->
     <div class="layer-controls">
       <label class="forest-label"><input type="checkbox" id="forestLayerToggle" checked> 森林簿</label><br>
-      <label><input type="checkbox" id="cadastralLayerToggle"> 地籍図</label><br>
+      <label><input type="checkbox" id="cadastralLayerToggle"> 公図</label><br>
       <label><input type="checkbox" id="hazardLayerToggle"> ハザード</label><br>
       <label><input type="checkbox" id="viewpointLayerToggle"> 見どころ</label><br>
       <label><input type="checkbox" id="roadLayerToggle"> 路網</label>
@@ -290,7 +290,7 @@
         <label style="flex: 1 1 45%;"><input type="radio" name="style" value="伐跡あり"> 伐跡あり</label>
         <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_鳥獣害防止区域"> 鳥獣被害区域</label>
         <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_アカマツHA材積"> アカマツHA材積</label>
-        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_経営計画_一体整備"> 経営計画・一体整備</label>
+        <label style="flex: 1 1 45%;"><input type="radio" name="style" value="L_経営計画_一体整備"> 経営計画・一体</label>
       </div>
     </div>
 
@@ -335,7 +335,7 @@
           "地理院タイル淡色地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
               pane: "pane-basemap",
               attribution:
-              '<a href="https://www.gsi.go.jp/development/ichiran.html#pale">地理院タイル淡色地図</a>&copy; <a href="https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html">国土地理院</a>|<a href="https://www.pref.nagano.lg.jp/rinsei/sangyo/ringyo/seibi/shisan.html">長野県森林情報</a>&copy; <a href="https://www.pref.nagano.lg.jp/index.html">長野県</a>',
+              '<a href="https://www.gsi.go.jp/development/ichiran.html#pale">地理院タイル淡色地図</a>&copy; <a href="https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html">国土地理院</a>|<a href="https://www.pref.nagano.lg.jp/rinsei/sangyo/ringyo/seibi/shisan.html">長野県森林情報</a>&copy; <a href="https://www.pref.nagano.lg.jp/index.html">長野県</a>|<a href="https://front.geospatial.jp/moj-chizu-xml-readme/moj-chizu-shp-download/">登記所備付地図</a>&copy; 法務省',
               maxZoom: 20,        // 地図として表示する最大ズーム
               maxNativeZoom: 18,  // タイルが存在する最大ズーム
               minNativeZoom: 5,   // タイルが存在する最小ズーム
@@ -704,9 +704,8 @@
         const layers = {
           // 4-1. 森林簿（forestLayer）
           forest: {
-            url: "https://yutanpoti.github.io/sinrinbo/minamiminowa/sinrinbo202609_minamiminowa_mini.fgb",            
-            // 初期表示はチェックONのため、layerGroupをすぐにマップへ追加
-            layerGroup: L.layerGroup().addTo(map),
+            url: "https://yutanpoti.github.io/sinrinbo/minamiminowa/sinrinbo202609_minamiminowa_mini.fgb",
+                        layerGroup: L.layerGroup().addTo(map),
             update: async function () {
               this.layerGroup.clearLayers();
               const selectedStyle = document.querySelector('input[name="style"]:checked').value;
@@ -753,7 +752,9 @@
           },
           // 4-2. 地籍図（cadastralLayer）
           cadastral: {
-            url: "https://habs.rad.naro.go.jp/spatial_data/amxpoly47/amxpoly_2022_20.fgb",
+            url: "https://yutanpoti.github.io/sinrinbo/FGB/houmushou_minamiminowa_2026mini.fgb",
+            //上は自作のFGB。全国版は使えない状態？？
+            //url: "https://habs.rad.naro.go.jp/spatial_data/amxpoly47/amxpoly_2022_20.fgb",
             layerGroup: L.layerGroup(), // 初期はチェックOFFなので、マップへは後で追加
             update: async function () {
               this.layerGroup.clearLayers();
@@ -761,11 +762,8 @@
               for await (const feature of iter) {
                 // シンプルな紫色のアウトライン
                 const style = { color: "purple", weight: 3, fillOpacity: 0.1 };
-                // ポップアップ：市区町村名、大字名、丁目名、小字名、地番を表示
-                const popupContent = `市区町村名：${getValue(feature.properties["市区町村名"])}<br />
-                                      大字名：${getValue(feature.properties["大字名"])}<br />
-                                      丁目名：${getValue(feature.properties["丁目名"])}<br />
-                                      小字名：${getValue(feature.properties["小字名"])}<br />
+                // ポップアップ：大字名、地番を表示
+                const popupContent = `大字名：${getValue(feature.properties["大字名"])}<br />
                                       地番：${getValue(feature.properties["地番"])}`;
                 L.geoJSON(feature, { pane: "pane-cadastral", style: style })
                   .bindPopup(popupContent)
